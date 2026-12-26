@@ -247,3 +247,27 @@ export const getProfile = asyncHandler(async (req: any, res: Response): Promise<
     data: { user },
   });
 });
+
+/** Permanently removes the account and everything recorded about it. */
+export const deleteAccount = asyncHandler(async (req: any, res: Response): Promise<void> => {
+  const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+  if (!user) {
+    throw new CustomError('Only a user account can be deleted here', 403);
+  }
+  if (!(await PasswordUtils.verify(user.password, req.body.password))) {
+    throw new CustomError('Incorrect password', 403);
+  }
+
+  const trips = { trip: { userid: user.id } };
+  await prisma.$transaction([
+    prisma.tripPoint.deleteMany({ where: trips }),
+    prisma.tripEvent.deleteMany({ where: trips }),
+    prisma.trip.deleteMany({ where: { userid: user.id } }),
+    prisma.permissionLog.deleteMany({ where: { userid: user.id } }),
+    prisma.companionContact.deleteMany({ where: { userid: user.id } }),
+    prisma.sOSEvent.deleteMany({ where: { userid: user.id } }),
+    prisma.user.delete({ where: { id: user.id } }),
+  ]);
+
+  res.status(200).json({ success: true, message: 'Account and recorded data deleted' });
+});

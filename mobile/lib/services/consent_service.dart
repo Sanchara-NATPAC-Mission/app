@@ -1,3 +1,4 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -10,6 +11,40 @@ class ConsentService {
   static const _keyGivenConsent = 'hasGivenConsent';
   static const _keyDeviceId = 'deviceId';
   static const _keyAuthToken = 'authToken';
+  static const _keyRecordingPaused = 'tripRecordingPaused';
+  static const _secureStorage = FlutterSecureStorage();
+
+  /// The session token, kept in the platform keystore. A token saved in
+  /// shared preferences by an older build is moved over on first read.
+  static Future<String?> readAuthToken() async {
+    final stored = await _secureStorage.read(key: _keyAuthToken);
+    final prefs = await SharedPreferences.getInstance();
+    final legacy = prefs.getString(_keyAuthToken);
+    if (legacy == null) return stored;
+    if (stored == null) {
+      await _secureStorage.write(key: _keyAuthToken, value: legacy);
+    }
+    await prefs.remove(_keyAuthToken);
+    return stored ?? legacy;
+  }
+
+  static Future<bool> isRecordingPaused() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload(); // the setting may have changed in another isolate
+    return prefs.getBool(_keyRecordingPaused) ?? false;
+  }
+
+  static Future<void> setRecordingPaused(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyRecordingPaused, value);
+  }
+
+  /// Location leaves the device only with consent and while recording is on.
+  static Future<bool> canUploadLocation() async {
+    if (await isRecordingPaused()) return false;
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_keyGivenConsent) ?? false;
+  }
 
   // ——————————————————————
   // Persisted Setters
@@ -45,8 +80,7 @@ class ConsentService {
   }
 
   static Future<void> setAuthToken(String token) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_keyAuthToken, token);
+    await _secureStorage.write(key: _keyAuthToken, value: token);
     debugPrint("✅ Auth token stored");
   }
 
@@ -89,8 +123,7 @@ class ConsentService {
   }
 
   static Future<String> getAuthToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString(_keyAuthToken);
+    final token = await readAuthToken();
     debugPrint(
       "🔍 getAuthToken: ${token != null && token.isNotEmpty ? 'Token found' : 'Token missing'}",
     );
@@ -101,8 +134,7 @@ class ConsentService {
   }
 
   static Future<bool> hasAuthToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString(_keyAuthToken);
+    final token = await readAuthToken();
     final hasToken = token != null && token.isNotEmpty;
     debugPrint("🔍 hasAuthToken: $hasToken");
     return hasToken;
@@ -227,6 +259,7 @@ class ConsentService {
     await prefs.remove(_keyGivenConsent);
     await prefs.remove(_keyDeviceId);
     await prefs.remove(_keyAuthToken);
+    await _secureStorage.delete(key: _keyAuthToken);
     debugPrint("🔄 Consent and token data reset");
   }
 }

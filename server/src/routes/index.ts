@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import Joi from 'joi';
+import { validateRequest, latitude, longitude } from '../utils/validation';
 import authRoutes from './auth';
 import adminRoutes from './admin';
 import tripRoutes from './trips';
@@ -30,8 +32,8 @@ router.use('/trips', tripRoutes);
 router.post('/guest', createGuestVisit);
 
 // Permissions logging and status
-router.post('/permissions/log', logPermission);
-router.get('/permissions/status', getPermissionStatus);
+router.post('/permissions/log', authenticateToken, logPermission);
+router.get('/permissions/status', authenticateToken, getPermissionStatus);
 
 // Companions CRUD
 router.get('/companions', authenticateToken, listCompanions);
@@ -39,7 +41,8 @@ router.post('/companions', authenticateToken, upsertCompanion);
 router.delete('/companions/:id', authenticateToken, deleteCompanion);
 
 // SOS trigger
-router.post('/sos', authRateLimiter, authenticateToken, triggerSOS);
+const sosSchema = Joi.object({ lat: latitude.optional(), lng: longitude.optional() });
+router.post('/sos', authRateLimiter, authenticateToken, validateRequest(sosSchema), triggerSOS);
 
 // Streaks & Leaderboard
 router.get('/streak', authenticateToken, getUserStreak);

@@ -101,7 +101,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       _showStartTripNotification();
 
       final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('authToken');
+      final token = await ConsentService.readAuthToken();
 
       if (token == null || token.isEmpty) {
         debugPrint("❌ No token available. Skipping service start.");
@@ -269,7 +269,7 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   Future<void> _fetchUsernameFromProfile() async {
     final prefs = await SharedPreferences.getInstance();
-    String? token = prefs.getString('authToken');
+    final token = await ConsentService.readAuthToken();
     String? displayName;
 
     if (token == null || token.isEmpty) {
@@ -303,16 +303,19 @@ class _DashboardScreenState extends State<DashboardScreen>
       final data = responseBody['data'];
       final user = data?['user'];
       final userId = user?['id'];
+      final username = user?['username'];
       final email = user?['email'];
       final refreshedToken = data?['token'];
 
       if (userId != null) {
-        if (email != null && email.isNotEmpty) {
+        if (username != null && username.isNotEmpty) {
+          displayName = username;
+        } else if (email != null && email.isNotEmpty) {
           displayName = email.split('@').first;
         } else {
           displayName = "$userId";
         }
-        await prefs.setString('authToken', refreshedToken ?? token);
+        await ConsentService.setAuthToken(refreshedToken ?? token);
         await prefs.setString('username', displayName!);
         await prefs.setString('guestId', userId);
         setState(() => _userName = displayName!);

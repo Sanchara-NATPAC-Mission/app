@@ -187,7 +187,7 @@ class TripService {
     required double lng,
     required String mode,
   }) async {
-    debugPrint("📤 Sending single point: $lat, $lng");
+    if (!await ConsentService.canUploadLocation()) return;
 
     final token = await ConsentService.getAuthToken();
 
@@ -225,6 +225,7 @@ class TripService {
     required String tripId,
     required List<Map<String, dynamic>> points,
   }) async {
+    if (!await ConsentService.canUploadLocation()) return;
     debugPrint("📤 Sending batch points: ${points.length} points");
 
     final token = await ConsentService.getAuthToken();

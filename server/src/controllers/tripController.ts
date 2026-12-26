@@ -32,13 +32,15 @@ export const startTrip = asyncHandler(async (req: any, res: Response): Promise<v
   const deviceid = deviceidRaw ?? deviceId;
   const startedAt = timestamp ? new Date(timestamp) : new Date();
 
-  // End any active trip for this user from before (safety guard)
-  await prisma.trip.updateMany({
-    where: { userid: user.id, endedAt: null },
-    data: { endedAt: new Date() },
-  });
-
-  const trip = await prisma.trip.create({
+  // Closing the previous trip and opening the next one happen under a per-user
+  // lock, so parallel requests cannot leave two trips recording at once.
+  const trip = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${user.id}))`;
+    await tx.trip.updateMany({
+      where: { userid: user.id, endedAt: null },
+      data: { endedAt: new Date() },
+    });
+    return tx.trip.create({
     data: {
       userid: user.id,
       deviceid: deviceid || null,
@@ -64,6 +66,7 @@ export const startTrip = asyncHandler(async (req: any, res: Response): Promise<v
       destLng: true,
       destAddressEncrypted: true,
     },
+  });
   });
 
   // Decrypt before sending back

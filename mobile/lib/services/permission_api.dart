@@ -1,14 +1,11 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+import 'consent_service.dart';
 
 class PermissionApi {
   static const _baseUrl = 'https://sanchara-api1.sreecharandesu.in/api';
 
-  static Future<String?> _getAuthToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString('authToken');
-  }
+  static Future<String?> _getAuthToken() => ConsentService.readAuthToken();
 
   /// Fetches the last-known permission status for [permission] on [deviceid].
   static Future<String?> getPermissionStatus({

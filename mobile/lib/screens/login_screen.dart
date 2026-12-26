@@ -74,7 +74,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
         // Save to SharedPreferences
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('authToken', token);
         await prefs.setString('username', username); // ✅ Bonus: cache username
         await prefs.setBool('hasGivenConsent', false); // Trigger consent dialog
 
