@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { Request, Response } from 'express';
 import { prisma } from '../config/database';
 import { asyncHandler, CustomError } from '../middleware/errorHandler';
@@ -254,20 +255,20 @@ export const getAdminOverviewAnalytics = asyncHandler(async (req: any, res: Resp
   const [metrics, tripAgg, userAgg] = await Promise.all([
     computeAdminMetrics(),
     prisma.$queryRawUnsafe<Array<{ day: string; trips: number; distance: number; duration: number }>>(
-      `SELECT to_char(date_trunc('day', started_at), 'YYYY-MM-DD') AS day,
+      `SELECT to_char(date_trunc('day', "startedAt"), 'YYYY-MM-DD') AS day,
               COUNT(*)::int AS trips,
-              COALESCE(SUM(distance_meters),0)::int AS distance,
-              COALESCE(SUM(duration_seconds),0)::int AS duration
+              COALESCE(SUM("distanceMeters"),0)::int AS distance,
+              COALESCE(SUM("durationSeconds"),0)::int AS duration
        FROM trips
-       WHERE started_at >= NOW() - INTERVAL '${days} days'
+       WHERE "startedAt" >= NOW() - INTERVAL '${days} days'
        GROUP BY 1
        ORDER BY 1 ASC`
     ).catch(() => []),
     prisma.$queryRawUnsafe<Array<{ day: string; users: number }>>(
-      `SELECT to_char(day, 'YYYY-MM-DD') AS day, COUNT(DISTINCT user_id)::int AS users
+      `SELECT to_char(day, 'YYYY-MM-DD') AS day, COUNT(DISTINCT userid)::int AS users
        FROM (
-         SELECT date_trunc('day', started_at) AS day, user_id FROM trips
-         WHERE started_at >= NOW() - INTERVAL '${days} days'
+         SELECT date_trunc('day', "startedAt") AS day, userid FROM trips
+         WHERE "startedAt" >= NOW() - INTERVAL '${days} days'
        ) t
        GROUP BY 1
        ORDER BY 1 ASC`
@@ -291,19 +292,23 @@ export const getAdminOverviewAnalytics = asyncHandler(async (req: any, res: Resp
   });
 });
 
+/** Movement histories are pseudonymous for admins; only a super admin sees whose they are. */
+const tripOwner = (viewer: { role?: string }, user: { id: string; email: string; username: string }) =>
+  viewer.role === 'SUPER_ADMIN'
+    ? user
+    : { id: null, email: null, username: `traveller-${createHash('sha256').update(user.id).digest('hex').slice(0, 8)}` };
+
 export const listTripsAdmin = asyncHandler(async (req: any, res: Response): Promise<void> => {
   const page = Math.max(parseInt((req.query.page as string) || '1', 10), 1);
   const pageSize = Math.min(Math.max(parseInt((req.query.pageSize as string) || '20', 10), 1), 100);
   const search = (req.query.search as string) || '';
 
+  const byPerson = [
+    { user: { email: { contains: search.toLowerCase() } } },
+    { user: { username: { contains: search.toLowerCase() } } },
+  ];
   const where: any = search
-    ? {
-        OR: [
-          { user: { email: { contains: search.toLowerCase() } } },
-          { user: { username: { contains: search.toLowerCase() } } },
-          { modes: { has: search.toLowerCase() } },
-        ],
-      }
+    ? { OR: [...(req.user.role === 'SUPER_ADMIN' ? byPerson : []), { modes: { has: search.toLowerCase() } }] }
     : {};
 
   const [total, items] = await Promise.all([
@@ -325,7 +330,8 @@ export const listTripsAdmin = asyncHandler(async (req: any, res: Response): Prom
     }),
   ]);
 
-  res.status(200).json({ success: true, message: 'Trips list', data: { total, page, pageSize, items } });
+  const visible = items.map((item) => ({ ...item, user: tripOwner(req.user, item.user) }));
+  res.status(200).json({ success: true, message: 'Trips list', data: { total, page, pageSize, items: visible } });
 });
 
 export const getTripDetailAdmin = asyncHandler(async (req: any, res: Response): Promise<void> => {
@@ -351,7 +357,7 @@ export const getTripDetailAdmin = asyncHandler(async (req: any, res: Response): 
   if (!trip) throw new CustomError('Trip not found', 404);
 
   const points = await prisma.tripPoint.findMany({ where: { tripId }, orderBy: { timestamp: 'asc' }, select: { timestamp: true, lat: true, lng: true, speed: true, accuracy: true } });
-  res.status(200).json({ success: true, message: 'Trip detail', data: { trip, points } });
+  res.status(200).json({ success: true, message: 'Trip detail', data: { trip: { ...trip, user: tripOwner(req.user, trip.user) }, points } });
 });
 
 export const getGuestVisitsTimeSeries = asyncHandler(async (req: any, res: Response): Promise<void> => {

@@ -34,6 +34,7 @@ class TripManager {
 
   void onLocationUpdate(Position pos) async {
     if (pos.accuracy > 50) return;
+    if (!await ConsentService.canUploadLocation()) return;
 
     if (_lastTripEndedAt != null &&
         DateTime.now().difference(_lastTripEndedAt!) <
@@ -146,6 +147,7 @@ void confirmStart() async {
 
   Future<bool> _beginTrip({required bool userInitiated}) async {
   if (_tripStarted || _tripId != null) return false;
+  if (!await ConsentService.canUploadLocation()) return false;
 
   Position startPos;
   try {

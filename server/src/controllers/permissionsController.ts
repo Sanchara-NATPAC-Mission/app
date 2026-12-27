@@ -3,22 +3,21 @@ import { prisma } from '../config/database';
 import { asyncHandler, CustomError } from '../middleware/errorHandler';
 
 export const logPermission = asyncHandler(async (req: any, res: Response): Promise<void> => {
-  const { userid: useridRaw, userId, deviceid, permission, status, error } = req.body as { userid?: string; userId?: string; deviceid?: string; permission: string; status: string; error?: string };
+  const { deviceid, permission, status, error } = req.body as { deviceid?: string; permission: string; status: string; error?: string };
   if (typeof permission !== 'string' || typeof status !== 'string' || !permission || !status) {
     throw new CustomError('permission and status are required', 400);
   }
-  const userid = useridRaw ?? userId;
-  const row = await prisma.permissionLog.create({ data: { userid: userid || null, deviceid: deviceid || null, permission, status, error: error || null } });
+  // The owner is always the signed-in user, never a value from the request body.
+  const userid = req.user.role ? null : req.user.id;
+  const row = await prisma.permissionLog.create({ data: { userid, deviceid: deviceid || null, permission, status, error: error || null } });
   res.status(201).json({ success: true, message: 'Permission logged', data: { id: row.id } });
 });
 
 export const getPermissionStatus = asyncHandler(async (req: any, res: Response): Promise<void> => {
-  const user = req.user || null;
   const deviceid = (req.query.deviceid as string) || null;
   const permission = (req.query.permission as string) || null;
 
-  const where: any = {};
-  if (user?.id) where.userid = user.id;
+  const where: any = { userid: req.user.id };
   if (deviceid) where.deviceid = deviceid;
   if (permission) where.permission = permission;
 

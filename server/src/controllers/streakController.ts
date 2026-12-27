@@ -10,8 +10,8 @@ export const getUserStreak = asyncHandler(async (req: any, res: Response): Promi
 
   // Days with trips in the last 60 days
   const rows = await prisma.$queryRawUnsafe<Array<{ day: string }>>(
-    `SELECT to_char(date_trunc('day', started_at), 'YYYY-MM-DD') AS day
-     FROM trips WHERE user_id = $1 AND started_at >= NOW() - INTERVAL '60 days'
+    `SELECT to_char(date_trunc('day', "startedAt"), 'YYYY-MM-DD') AS day
+     FROM trips WHERE userid = $1 AND "startedAt" >= NOW() - INTERVAL '60 days'
      GROUP BY 1 ORDER BY 1 DESC`,
     user.id,
   );
@@ -30,14 +30,14 @@ export const getUserStreak = asyncHandler(async (req: any, res: Response): Promi
 
 export const getWeeklyLeaderboard = asyncHandler(async (_req: any, res: Response): Promise<void> => {
   // Last 7 days leaderboard by total distance; if companions exist, include their count per user
-  const rows = await prisma.$queryRawUnsafe<Array<{ user_id: string; distance: number; companions: number; email: string; username: string }>>(
+  const rows = await prisma.$queryRawUnsafe<Array<{ user_id: string; distance: number; companions: number; username: string }>>(
     `WITH d AS (
-       SELECT t.user_id, COALESCE(SUM(t.distance_meters),0)::int AS distance
-       FROM trips t WHERE t.started_at >= NOW() - INTERVAL '7 days' GROUP BY t.user_id
+       SELECT t.userid AS user_id, COALESCE(SUM(t."distanceMeters"),0)::int AS distance
+       FROM trips t WHERE t."startedAt" >= NOW() - INTERVAL '7 days' GROUP BY t.userid
      ), c AS (
-       SELECT user_id, COUNT(*)::int AS companions FROM companion_contacts GROUP BY user_id
+       SELECT userid AS user_id, COUNT(*)::int AS companions FROM companion_contacts GROUP BY userid
      )
-     SELECT u.id AS user_id, COALESCE(d.distance,0) AS distance, COALESCE(c.companions,0) AS companions, u.email, u.username
+     SELECT u.id AS user_id, COALESCE(d.distance,0) AS distance, COALESCE(c.companions,0) AS companions, u.username
      FROM users u
      LEFT JOIN d ON d.user_id = u.id
      LEFT JOIN c ON c.user_id = u.id

@@ -1,7 +1,7 @@
 import { Router } from 'express';
-import { signUp, signIn, getProfile, verifyOTP, resendOTP } from '../controllers/authController';
+import { signUp, signIn, getProfile, verifyOTP, resendOTP, deleteAccount } from '../controllers/authController';
 import { validateRequest } from '../utils/validation';
-import { signUpSchema, signInSchema, verifyOTPSchema, resendOTPSchema } from '../utils/validation';
+import { signUpSchema, signInSchema, verifyOTPSchema, resendOTPSchema, deleteAccountSchema } from '../utils/validation';
 import { authenticateToken } from '../middleware/auth';
 import { authRateLimiter, otpVerifyRateLimiter } from '../middleware/security';
 
@@ -16,5 +16,6 @@ router.post('/signin', authRateLimiter, validateRequest(signInSchema), signIn);
 
 // Protected routes
 router.get('/profile', authenticateToken, getProfile);
+router.delete('/account', authRateLimiter, authenticateToken, validateRequest(deleteAccountSchema), deleteAccount);
 
 export default router;

@@ -1,5 +1,8 @@
 import Joi from 'joi';
 
+export const latitude = Joi.number().min(-90).max(90);
+export const longitude = Joi.number().min(-180).max(180);
+
 export const signUpSchema = Joi.object({
   email: Joi.string()
     .email()
@@ -63,6 +66,10 @@ export const resendOTPSchema = Joi.object({
       'string.email': 'Please provide a valid email address',
       'any.required': 'Email is required',
     }),
+});
+
+export const deleteAccountSchema = Joi.object({
+  password: Joi.string().max(128).required(),
 });
 
 export const validateRequest = (schema: Joi.ObjectSchema) => {

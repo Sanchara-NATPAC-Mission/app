@@ -1,3 +1,4 @@
+import '../services/consent_service.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
@@ -64,10 +65,11 @@ class _SplashScreenState extends State<SplashScreen>
   Future<void> _handleNavigation() async {
     final prefs = await SharedPreferences.getInstance();
     final isGuest = prefs.getBool('isGuest') ?? false;
-    final isLoggedIn = prefs.getString('authToken') != null;
+    final isLoggedIn = await ConsentService.readAuthToken() != null;
 
     final shouldShowDashboard = isGuest || isLoggedIn;
 
+    if (!mounted) return;
     if (shouldShowDashboard) {
       Navigator.pushReplacement(
         context,

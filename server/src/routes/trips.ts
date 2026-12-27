@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authenticateToken } from '../middleware/auth';
-import { validateRequest } from '../utils/validation';
+import { validateRequest, latitude, longitude } from '../utils/validation';
 import { startTrip, stopTrip, ingestLocation } from '../controllers/tripController';
 import { listTrips, getTripDetail, updateTripDetails, batchIngestLocations, logTripEvent } from '../controllers/tripAnalyticsController';
 import Joi from 'joi';
@@ -9,23 +9,23 @@ const router = Router();
 
 const startTripSchema = Joi.object({
   timestamp: Joi.alternatives(Joi.date(), Joi.number()).optional(),
-  lat: Joi.number().optional(),
-  lng: Joi.number().optional(),
+  lat: latitude.optional(),
+  lng: longitude.optional(),
   deviceid: Joi.string().optional(),
   deviceId: Joi.string().optional(),
   userInitiated: Joi.boolean().optional(),
   modes: Joi.array().items(Joi.string().valid('car', 'bike', 'walk', 'run', 'transit')).optional(),
   companions: Joi.array().items(Joi.object({ name: Joi.string().required(), phone: Joi.string().optional() })).optional(),
-  destLat: Joi.number().optional(),
-  destLng: Joi.number().optional(),
+  destLat: latitude.optional(),
+  destLng: longitude.optional(),
   destAddress: Joi.string().max(1024).optional(),
 });
 
 const ingestSchema = Joi.object({
   tripId: Joi.string().required(),
   timestamp: Joi.alternatives(Joi.date(), Joi.number()).optional(),
-  lat: Joi.number().required(),
-  lng: Joi.number().required(),
+  lat: latitude.required(),
+  lng: longitude.required(),
   mode: Joi.string().valid('car', 'bike', 'walk', 'run', 'transit').optional(),
   speed: Joi.number().optional(),
   accuracy: Joi.number().optional(),
@@ -35,8 +35,8 @@ const ingestSchema = Joi.object({
 const stopTripSchema = Joi.object({
   tripId: Joi.string().required(),
   timestamp: Joi.alternatives(Joi.date(), Joi.number()).optional(),
-  lat: Joi.number().optional(),
-  lng: Joi.number().optional(),
+  lat: latitude.optional(),
+  lng: longitude.optional(),
 });
 
 const batchIngestSchema = Joi.object({
@@ -44,8 +44,8 @@ const batchIngestSchema = Joi.object({
   points: Joi.array().items(Joi.object({
     clientId: Joi.string().optional(),
     timestamp: Joi.alternatives(Joi.date(), Joi.number()).optional(),
-    lat: Joi.number().required(),
-    lng: Joi.number().required(),
+    lat: latitude.required(),
+    lng: longitude.required(),
     mode: Joi.string().valid('car', 'bike', 'walk', 'run', 'transit').optional(),
     speed: Joi.number().optional(),
     accuracy: Joi.number().optional(),
@@ -56,8 +56,8 @@ const batchIngestSchema = Joi.object({
 const updateTripSchema = Joi.object({
   modes: Joi.array().items(Joi.string().valid('car', 'bike', 'walk', 'run', 'transit')).optional(),
   companions: Joi.array().items(Joi.object({ name: Joi.string().required(), phone: Joi.string().optional() })).optional(),
-  destLat: Joi.number().optional(),
-  destLng: Joi.number().optional(),
+  destLat: latitude.optional(),
+  destLng: longitude.optional(),
   destAddress: Joi.string().max(1024).optional(),
 });
 

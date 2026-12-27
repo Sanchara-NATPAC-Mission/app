@@ -1,9 +1,13 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:http/http.dart' as http;
+
 import '../services/consent_service.dart';
+import '../services/trip_service.dart';
 import '../widgets/bottom_nav_bar.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -129,6 +133,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   }
 
   Future<void> _logout() async {
+    await TripService.instance.stop();
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
     final secure = const FlutterSecureStorage();
@@ -136,6 +141,79 @@ class _SettingsScreenState extends State<SettingsScreen>
     await ConsentService.resetConsent();
     if (!mounted) return;
     Navigator.pushNamedAndRemoveUntil(context, '/login', (_) => false);
+  }
+
+  Future<void> _deleteAccount() async {
+    final controller = TextEditingController();
+    final password = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text("Delete account?"),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              "This permanently removes your account, trips and companions.",
+            ),
+            TextField(
+              controller: controller,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: "Password"),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text("Cancel"),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(controller.text),
+            child: const Text("Delete"),
+          ),
+        ],
+      ),
+    );
+    if (password == null || password.isEmpty) return;
+
+    String message = "Could not delete the account. Please try again.";
+    try {
+      final token = await ConsentService.readAuthToken();
+      final res = await http.delete(
+        Uri.parse(
+          'https://sanchara-api1.sreecharandesu.in/api/auth/account',
+        ),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({'password': password}),
+      );
+      if (res.statusCode == 200) {
+        await _logout();
+        return;
+      }
+      if (res.statusCode == 403) message = "Incorrect password.";
+    } catch (e) {
+      debugPrint("Account deletion failed: $e");
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Widget _buildRecordingSwitch() {
+    return FutureBuilder<bool>(
+      future: ConsentService.isRecordingPaused(),
+      builder: (context, snapshot) => SwitchListTile(
+        title: const Text("Record my trips"),
+        subtitle: const Text("Turn off to stop sending location"),
+        value: !(snapshot.data ?? false),
+        onChanged: (record) async {
+          await ConsentService.setRecordingPaused(!record);
+          if (mounted) setState(() {});
+        },
+      ),
+    );
   }
 
   Widget _buildSwitchTile({
@@ -188,12 +266,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           ListTile(
             leading: const Icon(Icons.delete_forever, color: _subtleGray),
             title: const Text("Delete Account"),
-            onTap: () {
-              // TODO: Implement delete account logic
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text("Delete Account pressed")),
-              );
-            },
+            onTap: _deleteAccount,
           ),
         ],
       ),
@@ -277,6 +350,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         child: ListView(
           children: [
             _buildPermissions(),
+            _buildCard(child: _buildRecordingSwitch()),
             _buildAccountSettings(),
             _buildHelpContact(),
             _buildAboutUs(),
