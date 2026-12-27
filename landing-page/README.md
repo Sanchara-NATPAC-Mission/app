@@ -1,6 +1,6 @@
 # Sanchara landing page
 
-Project site for Sanchara, live at [https://sanchara.sreecharandesu.in](https://sanchara.sreecharandesu.in). The site explains the NATPAC trip survey, the consent model, and the admin side.
+Project site for Sanchara. The site explains the NATPAC trip survey, the consent model, and the admin side.
 
 ## Run
 

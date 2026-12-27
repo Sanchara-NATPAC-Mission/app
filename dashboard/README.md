@@ -2,8 +2,6 @@
 
 Admin dashboard for Sanchara. Admins sign in to review registered users, guest visits, trip analytics, and to create other admins.
 
-Live: [https://sanchara-admin.sreecharandesu.in](https://sanchara-admin.sreecharandesu.in)
-
 ## Run
 
 ```bash

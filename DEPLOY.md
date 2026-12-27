@@ -17,9 +17,7 @@ Optional environment variable:
 
 | Name | Purpose |
 |---|---|
-| `NEXT_PUBLIC_API_BASE_URL` | API origin used only for the footer health check, for example `https://sanchara-api1.sreecharandesu.in`. If it is missing, the footer says the API URL is not configured. The rest of the site still loads. |
-
-Production URL: [https://sanchara.sreecharandesu.in](https://sanchara.sreecharandesu.in) (GitHub homepage).
+| `NEXT_PUBLIC_API_BASE_URL` | API origin used only for the footer health check, for example `https://api.example.com`. If it is missing, the footer says the API URL is not configured. The rest of the site still loads. |
 
 ## Dashboard
 
@@ -34,15 +32,15 @@ Required environment variable:
 
 | Name | Purpose |
 |---|---|
-| `VITE_API_BASE_URL` | API origin with no trailing slash, for example `https://sanchara-api1.sreecharandesu.in`. Vite inlines this at **build** time. If it is missing, the dashboard shows a configuration screen and does not call a guessed host. |
+| `VITE_API_BASE_URL` | API origin with no trailing slash, for example `https://api.example.com`. Vite inlines this at **build** time. If it is missing, the dashboard shows a configuration screen and does not call a guessed host. |
 
 `dashboard/vercel.json` rewrites client routes to `index.html`.
 
-Production URL: [https://sanchara-admin.sreecharandesu.in](https://sanchara-admin.sreecharandesu.in). After changing `VITE_API_BASE_URL`, redeploy so the new value is baked into the bundle.
+After changing `VITE_API_BASE_URL`, redeploy so the new value is baked into the bundle.
 
 ## API (`server/`)
 
-The Express + Prisma API runs on Vercel at [https://sanchara-api1.sreecharandesu.in](https://sanchara-api1.sreecharandesu.in). `/api/health` is live, and unauthenticated admin routes return 401. It fits serverless with a pooled PostgreSQL URL.
+The Express + Prisma API runs on Vercel. `/api/health` is the health check, and unauthenticated admin routes return 401. It fits serverless with a pooled PostgreSQL URL.
 
 | Setting | Value |
 |---|---|
