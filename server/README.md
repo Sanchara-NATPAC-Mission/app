@@ -2,8 +2,6 @@
 
 API for the Sanchara mobile app and admin dashboard.
 
-Live API: [https://sanchara-api1.sreecharandesu.in](https://sanchara-api1.sreecharandesu.in)
-
 ## What it handles
 
 - Sign-up with email OTP, sign-in, JWT sessions, guest accounts

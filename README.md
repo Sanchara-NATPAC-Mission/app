@@ -1,14 +1,8 @@
 # Sanchara
 
+*(Built for a hackathon and not maintained well enough.)*
+
 Sanchara records trip surveys on a phone, with the traveller's consent, for transport planners. This was the Smart India Hackathon 2025 entry for NATPAC problem statement 25082.
-
-## Live URLs
-
-| Surface | URL |
-|---|---|
-| Project site | [https://sanchara.sreecharandesu.in](https://sanchara.sreecharandesu.in) |
-| Admin dashboard | [https://sanchara-admin.sreecharandesu.in](https://sanchara-admin.sreecharandesu.in) |
-| API | [https://sanchara-api1.sreecharandesu.in](https://sanchara-api1.sreecharandesu.in) |
 
 The API health check is `GET /api/health`.
 
