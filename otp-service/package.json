@@ -40,6 +40,10 @@
     "deepmerge-ts": "^8.0.3",
     "tar": "^8.2.2",
     "undici": "^6.28.1",
-    "@fastify/busboy": "^3.2.2"
+    "@fastify/busboy": "^3.2.2",
+    "@vercel/node": {
+      "ajv": "^8.18.0",
+      "esbuild": "^0.28.0"
+    }
   }
 }
