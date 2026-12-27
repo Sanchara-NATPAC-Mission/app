@@ -60,5 +60,12 @@
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"
+  },
+  "overrides": {
+    "effect": "^3.22.5",
+    "deepmerge-ts": "^8.0.3",
+    "@vercel/node": {
+      "path-to-regexp": "^6.3.0"
+    }
   }
 }
