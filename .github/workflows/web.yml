@@ -1,0 +1,40 @@
+name: web
+
+on:
+  push:
+    branches: [main]
+    paths: ["dashboard/**", "landing-page/**", ".github/workflows/web.yml"]
+  pull_request:
+    paths: ["dashboard/**", "landing-page/**", ".github/workflows/web.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.app }} lint & build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [dashboard, landing-page]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    env:
+      VITE_API_BASE_URL: https://api.example.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
