@@ -7,10 +7,18 @@ on:
   pull_request:
     paths: ["server/**", ".github/workflows/server.yml"]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: server-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     name: Build & privacy tests
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:16

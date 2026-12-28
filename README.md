@@ -1,7 +1,5 @@
 # Sanchara
 
-*(Built for a hackathon and not maintained well enough.)*
-
 Sanchara records trip surveys on a phone, with the traveller's consent, for transport planners. This was the Smart India Hackathon 2025 entry for NATPAC problem statement 25082.
 
 The API health check is `GET /api/health`.
@@ -30,6 +28,10 @@ otp-service/    optional SMS OTP helper
 ## Deploy
 
 Web apps and the API are imported separately on Vercel. See [DEPLOY.md](DEPLOY.md) for root directories and environment variables.
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to set up and send changes, and [SECURITY.md](SECURITY.md) for reporting vulnerabilities.
 
 ## License
 
