@@ -33,7 +33,7 @@
     "express": "^4.21.2",
     "helmet": "^8.1.0",
     "morgan": "^1.10.1",
-    "twilio": "^5.9.0"
+    "twilio": "^6.4.1"
   },
   "overrides": {
     "effect": "^3.22.5",
